@@ -18,8 +18,11 @@ export type AdminPayrollUserCard = {
 }
 
 export type AdminPayrollPaymentMethod = {
-  methodType: 'EPAY' | 'BANK' | string
+  methodType: 'EPAY' | 'BANK' | 'USDT' | string
   epayEmail?: string | null
+  /** USDT wallet (agents): network (TRC20 / ERC20 …) + address. */
+  network?: string | null
+  address?: string | null
   firstName?: string | null
   lastName?: string | null
   holderName?: string | null

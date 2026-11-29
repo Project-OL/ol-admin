@@ -12,6 +12,7 @@ import type {
   AutoPayoutSkipReason,
   PaymentAttentionResponse,
   PaymentChannel,
+  ReviewDecision,
   PaymentSuspect,
   PaymentTxn,
   PaymentTxnKind,
@@ -115,6 +116,89 @@ async function loadAttention() {
   }
 }
 
+// Decision on a held trading top-up (or a manual credit of a closed USDT order).
+const decisionDialog = reactive({
+  open: false,
+  orderId: '',
+  merchantOrderNo: '',
+  decision: 'CREDIT_PAID' as ReviewDecision,
+  paidUsd: '',
+  orderAmount: '',
+  currency: 'USD',
+  note: '',
+  saving: false,
+})
+
+function openDecision(
+  row: { orderId: string; merchantOrderNo: string | null; orderAmount: string; currency?: string; paidAmount?: string | null },
+  decision: ReviewDecision,
+) {
+  Object.assign(decisionDialog, {
+    open: true,
+    orderId: row.orderId,
+    merchantOrderNo: row.merchantOrderNo ?? row.orderId,
+    decision,
+    paidUsd: row.paidAmount ?? (decision === 'CREDIT_MANUAL' ? row.orderAmount : ''),
+    orderAmount: row.orderAmount,
+    currency: row.currency ?? 'USD',
+    note: '',
+    saving: false,
+  })
+}
+
+const DECISION_TEXT: Record<ReviewDecision, string> = {
+  CREDIT_PAID:
+    'Credit trading coins for what was actually received, at the order’s rate. Then confirm the order in the Epay client: coins are added when Epay reports it received.',
+  CREDIT_ORDER:
+    'Credit the full order. Then confirm the order in the Epay client: coins are added when Epay reports it received.',
+  REJECT:
+    'Close the order with no coins. Do NOT confirm it in the Epay client; ask Epay to return the money to the payer.',
+  CREDIT_MANUAL:
+    'Only after Epay’s account manager has adjusted this late payment into our balance. Coins are added right away. Super admin only.',
+}
+
+const decisionValid = computed(() => {
+  const d = decisionDialog.decision
+  if ((d === 'CREDIT_PAID' || d === 'CREDIT_MANUAL') && !/^\d+(\.\d{1,2})?$/.test(decisionDialog.paidUsd.trim())) {
+    return false
+  }
+  if (d === 'CREDIT_MANUAL' && decisionDialog.note.trim().length < 3) return false
+  return true
+})
+
+async function confirmDecision() {
+  if (!decisionValid.value) return
+  decisionDialog.saving = true
+  try {
+    const needsPaid = decisionDialog.decision === 'CREDIT_PAID' || decisionDialog.decision === 'CREDIT_MANUAL'
+    const { data } = await paymentsApi.decideTradingTopup(decisionDialog.orderId, {
+      decision: decisionDialog.decision,
+      ...(needsPaid && { paidUsd: decisionDialog.paidUsd.trim() }),
+      ...(decisionDialog.note.trim() && { note: decisionDialog.note.trim() }),
+    })
+    showToast(
+      data.status === 'COMPLETED'
+        ? `Credited ${formatNumber(Number(data.units))} trading coins`
+        : data.status === 'FAILED'
+          ? 'Order rejected'
+          : `Saved. Now confirm ${decisionDialog.merchantOrderNo} in the Epay client; ${formatNumber(Number(data.units))} trading coins are added when Epay reports it.`,
+      'success',
+    )
+    decisionDialog.open = false
+    await loadAttention()
+  } catch (err) {
+    showToast(errorMessage(err, 'Could not save the decision'), 'error')
+  } finally {
+    decisionDialog.saving = false
+  }
+}
+
+function decisionLabel(d: string | null | undefined) {
+  if (d === 'CREDIT_PAID') return 'Credit what was paid · waiting for Epay'
+  if (d === 'CREDIT_ORDER') return 'Credit the order · waiting for Epay'
+  return null
+}
+
 function payoutProblemLabel(p: AttentionPayout) {
   return p.problem === 'INSUFFICIENT_MERCHANT_BALANCE'
     ? 'Our Epay balance was too low: top up, then pay again'
@@ -140,6 +224,7 @@ const SKIP_LABELS: Record<AutoPayoutSkipReason, string> = {
   ABOVE_SINGLE_LIMIT: 'Above the single-payout limit',
   USER_DAILY_CAP: 'User daily cap reached',
   EMAIL_RECENTLY_CHANGED: 'Epay email changed recently',
+  USDT_ADDRESS_RECENTLY_CHANGED: 'USDT address changed recently',
   ACCOUNT_NOT_ACTIVE: 'Account not active',
   POINTS_FROZEN: 'Points frozen',
   SUSPECT_LIST: 'On the suspect list',
@@ -586,6 +671,7 @@ onMounted(() => {
                 <th>Order amount</th>
                 <th>Paid</th>
                 <th>Reason</th>
+                <th>Decision</th>
               </tr>
             </thead>
             <tbody>
@@ -610,9 +696,26 @@ onMounted(() => {
                   {{ r.paidAmount ?? '—' }} {{ r.paidCurrency ?? '' }}
                 </td>
                 <td class="font-mono text-xs">{{ r.failureReason }}</td>
+                <td>
+                  <p v-if="decisionLabel(r.decision)" class="text-xs text-admin-warn">
+                    {{ decisionLabel(r.decision) }} ({{ formatNumber(Number(r.decisionUnits ?? 0)) }} coins)
+                  </p>
+                  <div v-else-if="r.kind === 'TRADING_TOPUP'" class="flex flex-wrap gap-1">
+                    <button type="button" class="admin-btn-secondary text-xs" @click="openDecision(r, 'CREDIT_PAID')">
+                      Credit paid
+                    </button>
+                    <button type="button" class="admin-btn-secondary text-xs" @click="openDecision(r, 'CREDIT_ORDER')">
+                      Credit order
+                    </button>
+                    <button type="button" class="admin-btn-warn text-xs" @click="openDecision(r, 'REJECT')">
+                      Reject
+                    </button>
+                  </div>
+                  <span v-else class="text-xs text-admin-muted">Personal top-up: handle in Epay</span>
+                </td>
               </tr>
               <tr v-if="!attentionLoading && !(attention?.reviewPayins.length)">
-                <td colspan="6" class="py-6 text-center text-admin-muted">Nothing held</td>
+                <td colspan="7" class="py-6 text-center text-admin-muted">Nothing held</td>
               </tr>
             </tbody>
           </table>
@@ -656,6 +759,52 @@ onMounted(() => {
               </tr>
               <tr v-if="!attentionLoading && !(attention?.payouts.length)">
                 <td colspan="5" class="py-6 text-center text-admin-muted">Nothing to look at</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="mb-1 text-base font-semibold">USDT orders closed unpaid (last 7 days)</h2>
+        <p class="mb-3 text-sm text-admin-subtext">
+          A USDT payment that arrives after an order closed is adjusted by Epay’s account manager by
+          hand, with no callback. Once Epay confirms the adjustment, credit it here (super admin).
+        </p>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Closed</th>
+                <th>Order</th>
+                <th>Amount</th>
+                <th>Network / address</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="o in attention?.closedUsdt ?? []" :key="o.orderId">
+                <td class="whitespace-nowrap text-xs">{{ formatDt(o.updatedAt) }}</td>
+                <td>
+                  <p class="font-mono text-xs">{{ o.merchantOrderNo ?? o.orderId }}</p>
+                  <p class="text-xs text-admin-muted">{{ o.status }} · {{ o.failureReason }}</p>
+                </td>
+                <td class="whitespace-nowrap font-mono text-sm">{{ o.orderAmount }} USDT</td>
+                <td class="font-mono text-xs">
+                  {{ o.network }} · <span class="break-all">{{ o.depositAddress ?? '—' }}</span>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="admin-btn-secondary text-xs"
+                    @click="openDecision({ ...o, currency: 'USDT' }, 'CREDIT_MANUAL')"
+                  >
+                    Credit manually…
+                  </button>
+                </td>
+              </tr>
+              <tr v-if="!attentionLoading && !(attention?.closedUsdt?.length)">
+                <td colspan="5" class="py-6 text-center text-admin-muted">None</td>
               </tr>
             </tbody>
           </table>
@@ -719,10 +868,16 @@ onMounted(() => {
         <template v-else>
           <p class="text-sm">
             {{ formatDt(autoRun.at) }}
-            <span v-if="autoRun.balanceUsd"> · Epay balance ${{ autoRun.balanceUsd }}</span>
+            <span v-if="autoRun.balances?.USD ?? autoRun.balanceUsd">
+              · USD balance ${{ autoRun.balances?.USD ?? autoRun.balanceUsd }}</span>
+            <span v-if="autoRun.balances?.USDT"> · USDT balance {{ autoRun.balances.USDT }}</span>
             · paid {{ autoRun.paid.length }} · held back {{ autoRun.skipped.length }}
           </p>
-          <p v-if="autoRun.stoppedBy" class="mt-1 text-sm text-admin-warn">
+          <p v-if="autoRun.lowBalance?.length" class="mt-1 text-sm text-admin-warn">
+            Paused for a low balance: {{ autoRun.lowBalance.join(', ') }}. Top it up; payouts resume
+            oldest first.
+          </p>
+          <p v-else-if="autoRun.stoppedBy" class="mt-1 text-sm text-admin-warn">
             {{ STOP_LABELS[autoRun.stoppedBy] ?? autoRun.stoppedBy }}
           </p>
           <ul v-if="autoRun.skipped.length" class="mt-2 space-y-1 text-sm">
@@ -890,6 +1045,47 @@ onMounted(() => {
           @click="confirmStatus"
         >
           {{ statusDialog.saving ? 'Saving…' : 'Confirm' }}
+        </button>
+      </template>
+    </BaseDialog>
+
+    <!-- Decide a held / late-paid trading top-up -->
+    <BaseDialog
+      :open="decisionDialog.open"
+      :title="`Order ${decisionDialog.merchantOrderNo}`"
+      size="md"
+      @close="decisionDialog.open = false"
+    >
+      <template #body>
+        <div class="space-y-3">
+          <p class="rounded-md border border-admin-warn/40 bg-admin-warn/10 p-3 text-sm">
+            {{ DECISION_TEXT[decisionDialog.decision] }}
+          </p>
+          <p class="text-sm text-admin-subtext">
+            Order amount {{ decisionDialog.orderAmount }} {{ decisionDialog.currency }}
+          </p>
+          <label
+            v-if="decisionDialog.decision === 'CREDIT_PAID' || decisionDialog.decision === 'CREDIT_MANUAL'"
+            class="block text-sm"
+          >
+            Amount actually received ({{ decisionDialog.currency }})
+            <input v-model="decisionDialog.paidUsd" type="text" inputmode="decimal" class="admin-input mt-1" />
+          </label>
+          <label class="block text-sm">
+            Note{{ decisionDialog.decision === 'CREDIT_MANUAL' ? ' (required)' : '' }}
+            <textarea v-model="decisionDialog.note" rows="2" maxlength="2000" class="admin-input mt-1 resize-none" />
+          </label>
+        </div>
+      </template>
+      <template #footer>
+        <button type="button" class="admin-btn-secondary" @click="decisionDialog.open = false">Cancel</button>
+        <button
+          type="button"
+          :class="decisionDialog.decision === 'REJECT' ? 'admin-btn-warn' : 'admin-btn-primary'"
+          :disabled="!decisionValid || decisionDialog.saving"
+          @click="confirmDecision"
+        >
+          {{ decisionDialog.saving ? 'Saving…' : 'Confirm' }}
         </button>
       </template>
     </BaseDialog>

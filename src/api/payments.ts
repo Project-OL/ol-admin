@@ -11,6 +11,7 @@ import type {
   PaymentSuspectListResponse,
   PaymentTxnListQuery,
   PaymentTxnListResponse,
+  ReviewDecision,
   SuspectStatus,
 } from '@/types/payments'
 
@@ -27,6 +28,19 @@ export const paymentsApi = {
 
   updateAutoPayout(body: AutoPayoutConfigPatch) {
     return api.put<{ config: AutoPayoutConfig }>('/admin/payments/auto-payout', body)
+  },
+
+  decideTradingTopup(
+    orderId: string,
+    body: { decision: ReviewDecision; paidUsd?: string; note?: string },
+  ) {
+    return api.post<{
+      orderId: string
+      decision: ReviewDecision
+      status: string
+      units: string
+      waitingForEpay?: boolean
+    }>(`/admin/payments/review/trading/${orderId}`, body)
   },
 
   attention() {
