@@ -225,6 +225,7 @@ const SKIP_LABELS: Record<AutoPayoutSkipReason, string> = {
   USER_DAILY_CAP: 'User daily cap reached',
   EMAIL_RECENTLY_CHANGED: 'Epay email changed recently',
   USDT_ADDRESS_RECENTLY_CHANGED: 'USDT address changed recently',
+  EARLIER_ATTEMPT_REFUSED: 'Epay refused an earlier attempt: check the payee, pay by hand',
   ACCOUNT_NOT_ACTIVE: 'Account not active',
   POINTS_FROZEN: 'Points frozen',
   SUSPECT_LIST: 'On the suspect list',
