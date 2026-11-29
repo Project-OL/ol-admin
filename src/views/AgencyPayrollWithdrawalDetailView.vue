@@ -62,9 +62,14 @@ let epayPollTimer: ReturnType<typeof setTimeout> | null = null
 const liveEpayAttempt = computed(
   () => epayAttempts.value.find((a) => EPAY_PAYOUT_LIVE.includes(a.status)) ?? null,
 )
-const hostEpayEmail = computed(() =>
-  detail.value?.paymentMethod?.methodType === 'EPAY' ? detail.value.paymentMethod.epayEmail : null,
-)
+/** Where an Epay payout goes: the Epay email, or (USDT method) the wallet address. */
+const isUsdtPayee = computed(() => detail.value?.paymentMethod?.methodType === 'USDT')
+const hostEpayEmail = computed(() => {
+  const pm = detail.value?.paymentMethod
+  if (pm?.methodType === 'EPAY') return pm.epayEmail ?? null
+  if (pm?.methodType === 'USDT') return pm.address ? `${pm.address} (USDT-${pm.network ?? '?'})` : null
+  return null
+})
 const canPayViaEpay = computed(
   () =>
     canPay.value &&
@@ -74,6 +79,10 @@ const canPayViaEpay = computed(
 )
 const epayConfirmMessage = computed(() => {
   const usd = detail.value?.hostPayoutUsd != null ? formatUsd(Number(detail.value.hostPayoutUsd)) : '—'
+  if (isUsdtPayee.value) {
+    const amt = detail.value?.hostPayoutUsd != null ? Number(detail.value.hostPayoutUsd).toFixed(2) : '—'
+    return `Send ${amt} USDT from the company USDT balance to ${hostEpayEmail.value ?? '—'}. A USDT transfer cannot be reversed: check the address and network. It is sent once; the result is confirmed with Epay automatically.`
+  }
   return `Send ${usd} from the company Epay balance to ${hostEpayEmail.value ?? '—'}. This moves real money and is sent once; the result is confirmed with Epay automatically.`
 })
 
@@ -517,6 +526,10 @@ onUnmounted(() => {
               <p v-if="detail.paymentMethod.methodType === 'EPAY'" class="text-sm">
                 {{ detail.paymentMethod.epayEmail || '—' }}
               </p>
+              <template v-else-if="detail.paymentMethod.methodType === 'USDT'">
+                <p class="text-xs text-admin-subtext">Network USDT-{{ detail.paymentMethod.network || '?' }}</p>
+                <p class="break-all font-mono text-sm">{{ detail.paymentMethod.address || '—' }}</p>
+              </template>
               <template v-else>
                 <p class="text-sm">{{ detail.paymentMethod.holderName || '—' }}</p>
                 <p class="text-xs text-admin-subtext">

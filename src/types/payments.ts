@@ -85,7 +85,26 @@ export type AttentionReviewPayin = {
   units: string
   failureReason: string | null
   updatedAt: string
+  payCurrency?: string
+  /** Set once an admin decided; credit decisions wait for Epay's status 7. */
+  decision?: string | null
+  decisionUnits?: string | null
 }
+
+export type AttentionClosedUsdt = {
+  orderId: string
+  userId: string
+  merchantOrderNo: string | null
+  orderAmount: string
+  units: string
+  network: string
+  depositAddress: string | null
+  status: string
+  failureReason: string | null
+  updatedAt: string
+}
+
+export type ReviewDecision = 'CREDIT_PAID' | 'CREDIT_ORDER' | 'REJECT' | 'CREDIT_MANUAL'
 
 export type AttentionPayout = {
   payoutId: string
@@ -104,6 +123,7 @@ export type PaymentAttentionResponse = {
   counts: { reviewPayins: number; payouts: number }
   reviewPayins: AttentionReviewPayin[]
   payouts: AttentionPayout[]
+  closedUsdt?: AttentionClosedUsdt[]
 }
 
 export type AutoPayoutConfig = {
@@ -121,6 +141,7 @@ export type AutoPayoutSkipReason =
   | 'ABOVE_SINGLE_LIMIT'
   | 'USER_DAILY_CAP'
   | 'EMAIL_RECENTLY_CHANGED'
+  | 'USDT_ADDRESS_RECENTLY_CHANGED'
   | 'ACCOUNT_NOT_ACTIVE'
   | 'POINTS_FROZEN'
   | 'SUSPECT_LIST'
@@ -137,7 +158,10 @@ export type AutoPayoutRun = {
     | 'LOW_BALANCE'
     | 'BALANCE_UNAVAILABLE'
   balanceUsd: string | null
-  paid: { withdrawalId: string; amountUsd: string; status: string }[]
+  balances?: Partial<Record<'USD' | 'USDT', string | null>>
+  lowBalance?: ('USD' | 'USDT')[]
+  balanceUnavailable?: ('USD' | 'USDT')[]
+  paid: { withdrawalId: string; amountUsd: string; status: string; currency?: 'USD' | 'USDT' }[]
   skipped: { withdrawalId: string; amountUsd: string; reason: AutoPayoutSkipReason }[]
 }
 
