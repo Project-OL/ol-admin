@@ -17,6 +17,8 @@ import type {
   HostRevenueShares,
   HostRevenueSharesUpdate,
   LevelThreshold,
+  LiveChatConfigDto,
+  LiveChatConfigUpdate,
   MessagingConfigDto,
   MessagingConfigUpdate,
   PayrollConfigSnapshot,
@@ -182,6 +184,14 @@ export const systemSettingsApi = {
 
   updateMessagingConfig(payload: MessagingConfigUpdate) {
     return api.put<MessagingConfigDto>('/admin/system-settings/messaging', payload)
+  },
+
+  getLiveChatConfig() {
+    return api.get<LiveChatConfigDto>('/admin/system-settings/live-chat')
+  },
+
+  updateLiveChatConfig(payload: LiveChatConfigUpdate) {
+    return api.put<LiveChatConfigDto>('/admin/system-settings/live-chat', payload)
   },
 
   getSupportReviewWindowConfig() {
