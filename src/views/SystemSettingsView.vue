@@ -6,6 +6,7 @@ import { systemSettingsApi } from '@/api/systemSettings'
 import InlineEditField from '@/components/shared/InlineEditField.vue'
 import AppLinksSettingsTab from '@/components/settings/AppLinksSettingsTab.vue'
 import LuckyTiersSettingsTab from '@/components/settings/LuckyTiersSettingsTab.vue'
+import LiveChatSettingsTab from '@/components/settings/LiveChatSettingsTab.vue'
 import { useAuthStore } from '@/stores/auth'
 import type {
   CallPriceBandDraft,
@@ -56,6 +57,7 @@ type SettingsTab =
   | 'trading'
   | 'commission'
   | 'messaging'
+  | 'liveChat'
   | 'support'
   | 'adminLogin'
   | 'restrictedNames'
@@ -76,6 +78,7 @@ const TABS: { value: SettingsTab; label: string; short: string }[] = [
   { value: 'trading', label: 'Trading', short: 'Trading' },
   { value: 'commission', label: 'Commission', short: 'Comm' },
   { value: 'messaging', label: 'Messaging', short: 'Msg' },
+  { value: 'liveChat', label: 'Live chat', short: 'Live chat' },
   { value: 'support', label: 'Support tickets', short: 'Support' },
   { value: 'adminLogin', label: 'Admin login', short: 'Login' },
   { value: 'restrictedNames', label: 'Restricted names', short: 'Names' },
@@ -2222,6 +2225,8 @@ onMounted(() => {
     <AppLinksSettingsTab v-if="activeTab === 'appLinks'" />
 
     <LuckyTiersSettingsTab v-else-if="activeTab === 'luckyTiers'" />
+
+    <LiveChatSettingsTab v-else-if="activeTab === 'liveChat'" />
 
     <div v-else-if="loading" class="admin-card py-6 text-center text-xs text-admin-subtext">
       Loading rates…

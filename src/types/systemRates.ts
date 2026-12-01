@@ -330,6 +330,16 @@ export type MessagingConfigUpdate = {
   unit: MessagingActionUnit
 }
 
+/** GET|PUT /admin/system-settings/live-chat */
+export type LiveChatConfigDto = {
+  globalMessageCostCoins: number
+  updatedAt: string
+}
+
+export type LiveChatConfigUpdate = {
+  globalMessageCostCoins: number
+}
+
 /** PENDING_REVIEW contest window before auto-close (same shape as messaging window). */
 export type SupportReviewWindowConfigDto = MessagingConfigDto
 
