@@ -48,6 +48,8 @@ export type PushDeliverySource =
   | 'ADMIN_BROADCAST'
   | 'TRANSACTION'
   | 'NEW_MESSAGE'
+  | 'SUPPORT_TICKET'
+  | 'LIVE_OPEN'
 
 export type PushTodayStats = {
   date: string

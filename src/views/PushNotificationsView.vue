@@ -26,6 +26,8 @@ const SOURCE_LABELS: Record<PushDeliverySource, string> = {
   ADMIN_BROADCAST: 'Admin broadcast',
   TRANSACTION: 'Transaction',
   NEW_MESSAGE: 'New message',
+  SUPPORT_TICKET: 'Support ticket',
+  LIVE_OPEN: 'Live room opening',
 }
 
 const STATUS_OPTIONS: { value: PushDeliveryStatus | ''; label: string }[] = [
@@ -41,6 +43,8 @@ const SOURCE_OPTIONS: { value: PushDeliverySource | ''; label: string }[] = [
   { value: 'ADMIN_BROADCAST', label: 'Admin broadcast' },
   { value: 'TRANSACTION', label: 'Transaction' },
   { value: 'NEW_MESSAGE', label: 'New message' },
+  { value: 'SUPPORT_TICKET', label: 'Support ticket' },
+  { value: 'LIVE_OPEN', label: 'Live room opening' },
 ]
 
 const route = useRoute()
