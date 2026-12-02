@@ -58,6 +58,12 @@ const router = createRouter({
           },
         },
         {
+          path: 'admin/user-tags',
+          name: 'user-tags',
+          component: () => import('../views/UserTagsView.vue'),
+          meta: { title: 'User Tags', roles: ['SUPER_ADMIN'], viewName: 'UserTagsView' },
+        },
+        {
           path: 'admin/locations',
           name: 'user-locations',
           component: () => import('../views/UserLocationsView.vue'),

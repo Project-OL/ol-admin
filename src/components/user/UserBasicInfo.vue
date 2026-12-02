@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import axios from 'axios'
 import { format } from 'date-fns'
+import { RouterLink } from 'vue-router'
 import type { UpdateUserPayload, UserProfile } from '@/types/user'
 import { getInitials } from '@/utils/format'
 import StatusBadge from '@/components/shared/StatusBadge.vue'
@@ -12,11 +13,13 @@ import { showToast } from '@/utils/toast'
 import {
   MANUAL_ADMIN_BADGE_OPTIONS,
   type ManualAdminBadgeValue,
-  manualBadgeSummary,
   matchManualBadge,
+  normalizeAdminTagKey,
   sanitizeStoredAdminTags,
   toggleManualBadge,
 } from '@/constants/adminBadgeTags'
+import { userTagsApi } from '@/api/userTags'
+import type { AdminTagDefinition } from '@/types/userTags'
 
 const props = defineProps<{ user: UserProfile }>()
 const store = useUserDetailStore()
@@ -44,10 +47,18 @@ const form = reactive({
   tags: [] as string[],
 })
 
-const tagsSummary = computed(() => manualBadgeSummary(form.tags))
-const selectedManualCount = computed(
-  () => form.tags.map((t) => matchManualBadge(t)).filter(Boolean).length,
-)
+/** Tags created on the User Tags page; loaded when editing starts. */
+const tagDefinitions = ref<AdminTagDefinition[]>([])
+const tagDefinitionsError = ref('')
+
+const tagsSummary = computed(() => {
+  const labels = sanitizeStoredAdminTags(form.tags).map((t) => {
+    const manual = matchManualBadge(t)
+    return manual ? (MANUAL_ADMIN_BADGE_OPTIONS.find((o) => o.value === manual)?.label ?? t) : t
+  })
+  return labels.length ? labels.join(', ') : 'Select badges or tags…'
+})
+const selectedTagCount = computed(() => sanitizeStoredAdminTags(form.tags).length)
 const displayBadgeTags = computed(() => sanitizeStoredAdminTags(props.user.tags))
 
 function isBadgeSelected(value: ManualAdminBadgeValue): boolean {
@@ -56,6 +67,28 @@ function isBadgeSelected(value: ManualAdminBadgeValue): boolean {
 
 function onToggleBadge(value: ManualAdminBadgeValue) {
   form.tags = toggleManualBadge(form.tags, value)
+}
+
+function isDefinitionSelected(def: AdminTagDefinition): boolean {
+  return form.tags.some((t) => normalizeAdminTagKey(t) === def.key)
+}
+
+/** Adds the created tag exactly as it was typed on the User Tags page, or removes any spelling of it. */
+function onToggleDefinition(def: AdminTagDefinition) {
+  form.tags = isDefinitionSelected(def)
+    ? form.tags.filter((t) => normalizeAdminTagKey(t) !== def.key)
+    : [...form.tags, def.value]
+}
+
+async function loadTagDefinitions() {
+  tagDefinitionsError.value = ''
+  try {
+    const { data } = await userTagsApi.listDefinitions()
+    tagDefinitions.value = data.definitions ?? []
+  } catch {
+    tagDefinitions.value = []
+    tagDefinitionsError.value = 'Could not load created tags.'
+  }
 }
 
 function onDocumentClick(event: MouseEvent) {
@@ -117,6 +150,7 @@ function startEdit() {
   form.tags = sanitizeStoredAdminTags(props.user.tags)
   tagsMenuOpen.value = false
   editing.value = true
+  void loadTagDefinitions()
 }
 
 function cancelEdit() {
@@ -478,7 +512,7 @@ async function confirmReopen() {
           <input v-model="form.country" class="admin-input" placeholder="IN" />
         </div>
         <div>
-          <label class="mb-1 block text-xs text-admin-subtext">Profile badges</label>
+          <label class="mb-1 block text-xs text-admin-subtext">Profile badges &amp; tags</label>
           <div ref="tagsMenuRoot" class="relative z-30">
             <button
               type="button"
@@ -486,15 +520,16 @@ async function confirmReopen() {
               :aria-expanded="tagsMenuOpen"
               @click="tagsMenuOpen = !tagsMenuOpen"
             >
-              <span :class="selectedManualCount ? 'text-admin-text' : 'text-admin-muted'">
+              <span class="truncate" :class="selectedTagCount ? 'text-admin-text' : 'text-admin-muted'">
                 {{ tagsSummary }}
               </span>
               <span class="shrink-0 text-admin-muted">▾</span>
             </button>
             <div
               v-if="tagsMenuOpen"
-              class="absolute left-0 right-0 top-full z-50 mt-1 max-h-56 overflow-auto rounded-md border border-admin-border bg-admin-surface p-1 shadow-lg"
+              class="absolute left-0 right-0 top-full z-50 mt-1 max-h-72 overflow-auto rounded-md border border-admin-border bg-admin-surface p-1 shadow-lg"
             >
+              <p class="px-2 pb-1 pt-1.5 text-[11px] uppercase tracking-wide text-admin-muted">App badges</p>
               <label
                 v-for="opt in MANUAL_ADMIN_BADGE_OPTIONS"
                 :key="opt.value"
@@ -508,6 +543,30 @@ async function confirmReopen() {
                 />
                 <span>{{ opt.label }}</span>
               </label>
+              <p class="mt-1 border-t border-admin-border px-2 pb-1 pt-2 text-[11px] uppercase tracking-wide text-admin-muted">
+                User tags
+              </p>
+              <label
+                v-for="def in tagDefinitions"
+                :key="def.id"
+                class="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm text-admin-text hover:bg-admin-bg"
+              >
+                <input
+                  type="checkbox"
+                  class="rounded border-admin-border"
+                  :checked="isDefinitionSelected(def)"
+                  @change="onToggleDefinition(def)"
+                />
+                <span>{{ def.value }}</span>
+              </label>
+              <p v-if="tagDefinitionsError" class="px-2 py-1.5 text-xs text-admin-danger">
+                {{ tagDefinitionsError }}
+              </p>
+              <p v-else-if="!tagDefinitions.length" class="px-2 py-1.5 text-xs text-admin-muted">
+                No tags yet. Create them on the
+                <RouterLink to="/admin/user-tags" class="underline hover:text-admin-accent">User Tags</RouterLink>
+                page.
+              </p>
             </div>
           </div>
           <p class="mt-1 text-xs text-admin-muted">
@@ -599,15 +658,17 @@ async function confirmReopen() {
           <span class="admin-kv-value">{{ user.country ?? '—' }}</span>
         </div>
         <div class="admin-kv-row">
-          <span class="admin-kv-label">Profile badges</span>
+          <span class="admin-kv-label">Profile badges &amp; tags</span>
           <div class="admin-kv-value flex flex-wrap gap-1 sm:justify-end">
-            <span
+            <RouterLink
               v-for="tag in displayBadgeTags"
               :key="tag"
-              class="rounded bg-admin-accent/20 px-1.5 py-0.5 text-xs text-admin-accent"
+              :to="{ path: '/admin/user-tags', query: { tag: normalizeAdminTagKey(tag) } }"
+              class="rounded bg-admin-accent/20 px-1.5 py-0.5 text-xs text-admin-accent hover:bg-admin-accent/30"
+              title="See every user with this tag"
             >
               {{ tag }}
-            </span>
+            </RouterLink>
             <span v-if="!displayBadgeTags.length" class="text-admin-muted">—</span>
           </div>
         </div>

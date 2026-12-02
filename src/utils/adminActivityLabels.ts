@@ -2,6 +2,8 @@ const ACTION_LABELS: Record<string, string> = {
   ADMIN_USER_UPDATED: 'Updated user details',
   ADMIN_USER_STATUS_CHANGED: 'Changed user status',
   ADMIN_USER_TAGS_UPDATED: 'Updated user tags',
+  ADMIN_USER_TAG_DEFINITION_CREATED: 'Created user tag',
+  ADMIN_USER_TAG_DEFINITION_DELETED: 'Deleted user tag',
   ADMIN_PASSWORD_RESET: 'Reset user password',
   ADMIN_AVATAR_REMOVED: 'Removed profile picture',
   ADMIN_BIO_REMOVED: 'Removed bio',
