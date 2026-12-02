@@ -6,6 +6,7 @@ export const VIEW_ROUTES: Record<string, string> = {
   HomeView: '/',
   UserListView: '/admin/users',
   UserDetailView: '/admin/users/:id',
+  UserTagsView: '/admin/user-tags',
   UserLocationsView: '/admin/locations',
   AgencyListView: '/admin/agency',
   AgencyDetailView: '/admin/agency/:id',
@@ -62,6 +63,7 @@ export const HIDDEN_NAV_VIEWS = new Set(['UserLocationsView'])
 export const VIEW_NAV_PATHS: Record<string, string> = {
   HomeView: '/',
   UserListView: '/admin/users',
+  UserTagsView: '/admin/user-tags',
   UserLocationsView: '/admin/locations',
   AgencyListView: '/admin/agency',
   AgencyPayrollView: '/admin/agency-payroll',
