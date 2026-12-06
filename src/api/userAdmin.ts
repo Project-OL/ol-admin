@@ -25,6 +25,9 @@ import type {
   AdminGlobalRestrictionsResponse,
   AdminStopLiveStreamResponse,
   AdminStopAllLiveStreamsResponse,
+  AdminPartyRoom,
+  AdminPartySeatAction,
+  AdminPartySeatActionResponse,
   UserLiveModerationDossier,
   LiveModerationListResponse,
   LiveModerationListQuery,
@@ -458,6 +461,22 @@ export const userAdminApi = {
     return api.post<AdminStopLiveStreamResponse>(`/admin/live-streams/${encodeURIComponent(streamRef)}/stop`, {
       reason,
     })
+  },
+
+  /** Party room monitor: seats, timed-seat counters, request queue, audience count. */
+  getPartyRoom(streamRef: string) {
+    return api.get<AdminPartyRoom>(`/admin/live-streams/${encodeURIComponent(streamRef)}/party`)
+  },
+
+  /** Remove from seat / mute / unmute. Queued to the live backend (applied within ~2 s). */
+  partySeatAction(
+    streamRef: string,
+    body: { targetUserId: string; action: AdminPartySeatAction; reason?: string },
+  ) {
+    return api.post<AdminPartySeatActionResponse>(
+      `/admin/live-streams/${encodeURIComponent(streamRef)}/party/seat-action`,
+      body,
+    )
   },
 
   stopAllActiveLiveStreams(params: { country?: string; reason?: string } = {}) {

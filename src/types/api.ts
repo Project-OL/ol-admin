@@ -547,6 +547,57 @@ export interface AdminLiveStreamRow {
   isLive: boolean
   hostUserId?: string
   host?: LiveModerationUserBrief | null
+  /** VIDEO | PARTY (live_streams rows); absent/null for host_live_session-only rows. */
+  roomType?: string | null
+}
+
+export interface AdminPartyUser {
+  userId: string
+  publicId: string | null
+  name: string | null
+  username: string | null
+  avatarUrl: string | null
+  gender?: string | null
+}
+
+export type AdminPartySeat =
+  | { seat: number; timed: boolean; isHost: boolean; empty: true }
+  | {
+      seat: number
+      timed: boolean
+      isHost: boolean
+      empty: false
+      user: AdminPartyUser
+      since: string | null
+      selfMuted: boolean
+      hostMuted: boolean
+      hostMutedUntil: string | null
+      away: boolean
+      /** Timed seat: an interval is open (female, verified, unmuted mic seen by LiveKit). */
+      counting: boolean
+      /** Party seconds credited today (UTC), incl. the open interval up to its last verification. */
+      partySecondsToday: number
+    }
+
+export interface AdminPartyRoom {
+  stream: { id: string; streamId: string; title: string | null; startedAt: string | null; host: AdminPartyUser }
+  hasSeatState: boolean
+  seatVersion: number | null
+  seats: AdminPartySeat[]
+  requests: Array<AdminPartyUser & { requestedAt: string | null }>
+  audienceCount: number
+  generatedAt: string
+}
+
+export type AdminPartySeatAction = 'REMOVE' | 'MUTE' | 'UNMUTE'
+
+export interface AdminPartySeatActionResponse {
+  ok: true
+  status: 'QUEUED'
+  streamId: string
+  seat: number
+  action: AdminPartySeatAction
+  message: string
 }
 
 export interface AdminActiveLiveStreamsResponse {

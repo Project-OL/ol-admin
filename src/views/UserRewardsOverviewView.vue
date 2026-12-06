@@ -255,6 +255,32 @@ function fmtDate(iso: string) {
         </div>
       </div>
 
+      <!-- Party timed seats (count toward the Normal Host basic reward only) -->
+      <div v-if="overview.partySeatTiming" class="admin-card">
+        <h2 class="mb-1 text-sm font-semibold uppercase tracking-wide text-admin-subtext">Party Timed Seats</h2>
+        <p class="mb-3 text-xs text-admin-subtext">
+          Seats 2–4 in party rooms while face-verified female and unmuted. Counts toward the Normal Host basic
+          reward only, not live hours or tiers.
+        </p>
+        <div class="mb-3 grid grid-cols-2 gap-3">
+          <div class="rounded-md bg-admin-bg/60 p-3">
+            <p class="text-xs text-admin-subtext">Today ({{ overview.partySeatTiming.today.date }})</p>
+            <p class="tabular-nums text-xl font-semibold">{{ formatDuration(overview.partySeatTiming.today.seconds) }}</p>
+          </div>
+          <div class="rounded-md bg-admin-bg/60 p-3">
+            <p class="text-xs text-admin-subtext">This week</p>
+            <p class="tabular-nums text-xl font-semibold">{{ formatDuration(overview.partySeatTiming.thisWeek.totalSeconds) }}</p>
+          </div>
+        </div>
+        <div v-if="overview.partySeatTiming.thisWeek.days.length" class="flex flex-wrap gap-2 text-xs">
+          <span
+            v-for="d in overview.partySeatTiming.thisWeek.days"
+            :key="d.date"
+            class="rounded bg-admin-bg/60 px-2 py-1 tabular-nums"
+          >{{ d.date }}: {{ formatDuration(d.seconds) }}</span>
+        </div>
+      </div>
+
       <!-- Reward tracks -->
       <div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
         <!-- Normal Host -->
@@ -312,7 +338,12 @@ function fmtDate(iso: string) {
               <span class="admin-kv-value tabular-nums">
                 {{ formatPoints(Number(overview.normalHostReward.basicReward.pointsAmount)) }} pts ·
                 {{ overview.normalHostReward.basicReward.completedMinutes }} /
-                {{ overview.normalHostReward.basicReward.requiredMinutes }} min ·
+                {{ overview.normalHostReward.basicReward.requiredMinutes }} min
+                <template v-if="overview.normalHostReward.basicReward.partySeatMinutes">
+                  (live {{ overview.normalHostReward.basicReward.liveMinutes ?? 0 }} + party
+                  {{ overview.normalHostReward.basicReward.partySeatMinutes }})
+                </template>
+                ·
                 {{
                   overview.normalHostReward.basicReward.claimed
                     ? 'claimed'

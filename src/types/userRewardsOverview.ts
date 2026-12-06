@@ -44,6 +44,20 @@ export type NormalHostBasicReward = {
   unlocked: boolean
   claimed: boolean
   claimedAt: string | null
+  /** Split of completedMinutes (party timed-seat time counts toward this reward only). */
+  liveMinutes?: number
+  partySeatMinutes?: number
+}
+
+/** Party timed-seat seconds (seats 2-4, face-verified female, unmuted). */
+export type PartySeatTiming = {
+  today: { date: string; seconds: number }
+  thisWeek: {
+    weekStart: string
+    weekEnd: string
+    totalSeconds: number
+    days: Array<{ date: string; seconds: number }>
+  }
 }
 
 export type NormalHostRewardStatus =
@@ -198,6 +212,8 @@ export type UserRewardsOverview = {
     today: LiveTimingWindow & { date: string }
     thisWeek: LiveTimingWindow & { weekStart: string; weekEnd: string }
   }
+  /** Absent from older API builds. */
+  partySeatTiming?: PartySeatTiming
   claimHistory: {
     claims: RewardClaim[]
     deductions: AdminDeduction[]
