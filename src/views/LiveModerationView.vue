@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth'
 import SortableTh from '@/components/shared/SortableTh.vue'
 import ConfirmActionDialog from '@/components/shared/ConfirmActionDialog.vue'
 import LiveFailuresPanel from '@/components/live/LiveFailuresPanel.vue'
+import PartyRoomDialog from '@/components/live/PartyRoomDialog.vue'
 import { useSortableRows } from '@/composables/useSortableRows'
 import { REPORT_REASON_OPTIONS } from '@/types/customerSupport'
 import { formatNumber } from '@/utils/format'
@@ -218,6 +219,15 @@ async function closeStream(streamRef: string) {
   const ok = await actions.stopLive(streamRef, 'Closed from live moderation')
   actingId.value = null
   if (ok) void load(page.value)
+}
+
+/** Party seat monitor (open streams with roomType PARTY). */
+const partyRef = ref<string | null>(null)
+
+async function endPartyFromDialog(streamRef: string) {
+  if (!window.confirm('End this party for everyone? Host and listeners are disconnected.')) return
+  partyRef.value = null
+  await closeStream(streamRef)
 }
 
 async function confirmStopAll(payload: { reason?: string }) {
@@ -434,13 +444,27 @@ async function resolveReport(id: string, status: 'RESOLVED' | 'DISMISSED') {
               <span v-else>—</span>
             </td>
             <td class="text-sm">
-              <p>{{ row.title || row.roomId }}</p>
+              <p>
+                {{ row.title || row.roomId }}
+                <span
+                  v-if="row.roomType === 'PARTY'"
+                  class="ml-1 rounded bg-admin-accent/15 px-1 text-xs text-admin-accent"
+                >Party</span>
+              </p>
               <p class="text-xs text-admin-muted">{{ row.source }} · {{ row.status }}</p>
             </td>
             <td class="whitespace-nowrap text-xs">
               {{ row.startedAt ? format(new Date(row.startedAt), 'dd MMM yyyy HH:mm') : '—' }}
             </td>
             <td class="space-x-2 whitespace-nowrap text-xs">
+              <button
+                v-if="row.roomType === 'PARTY'"
+                type="button"
+                class="admin-btn-primary py-1 text-xs"
+                @click="partyRef = row.id"
+              >
+                Seats
+              </button>
               <button
                 type="button"
                 class="admin-btn-secondary py-1 text-xs"
@@ -730,6 +754,12 @@ async function resolveReport(id: string, status: 'RESOLVED' | 'DISMISSED') {
       require-reason
       @close="stopAllOpen = false"
       @confirm="confirmStopAll"
+    />
+    <PartyRoomDialog
+      :open="partyRef !== null"
+      :stream-ref="partyRef"
+      @close="partyRef = null"
+      @close-room="endPartyFromDialog"
     />
   </div>
 </template>
