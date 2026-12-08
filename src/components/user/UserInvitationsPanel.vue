@@ -242,8 +242,11 @@ watch(() => props.userId, load)
                 <th>Status</th>
                 <th>Joined</th>
                 <th>Tasks</th>
-                <th>Credited</th>
+                <th title="Rewards the inviter earned from this user">Rewards earned</th>
                 <th>Pending</th>
+                <th title="This user's own receiving since joining (gifts + call minutes)">
+                  Earnings
+                </th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -293,6 +296,7 @@ watch(() => props.userId, load)
                   <td class="tabular-nums text-sm">{{ row.rewardsPaidCount }}/10</td>
                   <td class="tabular-nums text-sm font-medium">{{ points(row.pointsCredited) }}</td>
                   <td class="tabular-nums text-sm">{{ points(row.pointsPending) }}</td>
+                  <td class="tabular-nums text-sm">{{ points(row.earnings ?? '0') }}</td>
                   <td>
                     <div class="flex flex-wrap gap-1">
                       <button
@@ -327,7 +331,7 @@ watch(() => props.userId, load)
                 </tr>
                 <tr v-if="expanded.has(row.inviteeUserId)">
                   <td></td>
-                  <td colspan="7">
+                  <td colspan="8">
                     <p class="mb-2 text-xs text-admin-subtext">
                       Live (camera on, capped per day): {{ hours(row.progress.liveSecondsCapped) }} ·
                       Received: {{ points(row.progress.receivedPoints) }} · Face verified:
@@ -373,7 +377,7 @@ watch(() => props.userId, load)
                 </tr>
               </template>
               <tr v-if="!invitees.length">
-                <td colspan="8" class="py-8 text-center text-admin-muted">
+                <td colspan="9" class="py-8 text-center text-admin-muted">
                   This user has not invited anyone
                 </td>
               </tr>

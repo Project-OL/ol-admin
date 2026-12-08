@@ -154,6 +154,13 @@ const allNavItems: NavItem[] = [
     viewName: 'RewardsDashboardView',
   },
   {
+    to: '/admin/host-invitations',
+    label: 'Host Invitations',
+    icon: 'users',
+    roles: ['SUPER_ADMIN'],
+    viewName: 'HostInvitationsView',
+  },
+  {
     to: '/admin/currency',
     label: 'Currency',
     icon: 'transactions',
