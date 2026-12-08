@@ -48,6 +48,8 @@ export interface AdminUserHostInvitations {
     statusReason: string | null
     boundAt: string
     inviteeDeviceId: string | null
+    /** Stable phone id at signup (X-Stable-Device-Id); null for older app builds. */
+    inviteeStableDeviceId?: string | null
     rewardsPaidCount: number
     pointsPaid: string
   } | null
