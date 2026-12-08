@@ -51,8 +51,8 @@ const filters = reactive({
 })
 
 const configSaved = ref<AccountDeletionConfig | null>(null)
+// One grace period: logging in at any time before it ends cancels the deletion.
 const configForm = reactive({
-  gracePeriodDays: 30,
   deletionPeriodDays: 45,
 })
 const configError = ref('')
@@ -84,9 +84,6 @@ function relativeTo(iso: string | null | undefined) {
 function axiosMessage(err: unknown, fallback: string) {
   if (!axios.isAxiosError(err)) return fallback
   const body = err.response?.data as { message?: string; code?: string } | undefined
-  if (body?.code === 'INVALID_DELETION_PERIOD') {
-    return 'Permanent-delete days must be greater than or equal to the grace period.'
-  }
   if (body?.code === 'ACCOUNT_DELETION_NOT_FOUND') return 'Request not found'
   if (body?.code === 'ACCOUNT_ALREADY_DELETED') return 'Account already deleted'
   if (body?.code === 'DELETION_ALREADY_CANCELLED') return 'Deletion already cancelled'
@@ -95,7 +92,6 @@ function axiosMessage(err: unknown, fallback: string) {
 
 function applyConfig(cfg: AccountDeletionConfig) {
   configSaved.value = cfg
-  configForm.gracePeriodDays = cfg.gracePeriodDays
   configForm.deletionPeriodDays = cfg.deletionPeriodDays
 }
 
@@ -106,23 +102,16 @@ async function loadConfig() {
     const { data } = await accountDeletionApi.getConfig()
     applyConfig(data)
   } catch (err) {
-    configError.value = axiosMessage(err, 'Failed to load deletion windows')
+    configError.value = axiosMessage(err, 'Failed to load grace period')
   } finally {
     loadingConfig.value = false
   }
 }
 
 function validateConfig(): string | null {
-  const grace = Number(configForm.gracePeriodDays)
-  const del = Number(configForm.deletionPeriodDays)
-  if (!Number.isInteger(grace) || grace < 1 || grace > 365) {
+  const days = Number(configForm.deletionPeriodDays)
+  if (!Number.isInteger(days) || days < 1 || days > 365) {
     return 'Grace period must be a whole number of days between 1 and 365.'
-  }
-  if (!Number.isInteger(del) || del < 1 || del > 365) {
-    return 'Deletion period must be a whole number of days between 1 and 365.'
-  }
-  if (del < grace) {
-    return 'Permanent-delete days must be greater than or equal to the grace period.'
   }
   return null
 }
@@ -138,13 +127,12 @@ async function saveConfig() {
   configError.value = ''
   try {
     const { data } = await accountDeletionApi.updateConfig({
-      gracePeriodDays: Number(configForm.gracePeriodDays),
       deletionPeriodDays: Number(configForm.deletionPeriodDays),
     })
     applyConfig(data)
-    showToast('Deletion windows saved. Applies to new requests only.', 'success')
+    showToast('Grace period saved. Applies to new requests only.', 'success')
   } catch (err) {
-    configError.value = axiosMessage(err, 'Failed to save deletion windows')
+    configError.value = axiosMessage(err, 'Failed to save grace period')
   } finally {
     savingConfig.value = false
   }
@@ -308,7 +296,7 @@ const remainingLabel = computed(() => {
 
 const cancelMessage = computed(() => {
   const name = selected.value?.user.name || selected.value?.user.username || 'this user'
-  return `Restore ${name} to active? This overrides the user grace window. The 30-minute reminder will not send.`
+  return `Restore ${name} to active? This cancels the scheduled deletion (works even after the grace period ends, until the account is deleted). The 30-minute reminder will not send.`
 })
 </script>
 
@@ -317,36 +305,26 @@ const cancelMessage = computed(() => {
     <div>
       <h1 class="text-xl font-semibold sm:text-2xl">Account Deletion</h1>
       <p class="mt-1 text-sm text-admin-subtext">
-        Set how long scheduled deletions wait, then review open requests. Users get an email and/or
-        WhatsApp (SMS fallback) 30 minutes before the stored deletion time.
+        Set the grace period, then review open requests. While a deletion is scheduled the account
+        stays listed in the app, marked as scheduled for deletion. Logging in during the grace period
+        cancels it and the user gets an inbox message. Users get an email and/or WhatsApp (SMS
+        fallback) 30 minutes before the deletion time. After it, the profile and its data are deleted
+        and the phone, email or social login can sign up again.
       </p>
     </div>
 
     <section class="admin-card max-w-3xl space-y-3">
       <div>
-        <h2 class="text-sm font-semibold text-admin-text">Deletion windows</h2>
+        <h2 class="text-sm font-semibold text-admin-text">Grace period</h2>
         <p class="mt-0.5 text-xs text-admin-subtext">
-          Grace period is how long the user can cancel. Permanent delete is when the account is
-          removed. Saving these values applies to <strong>new</strong> schedule requests only —
-          existing rows keep their original dates.
+          Days from the request until the account is permanently deleted. Saving applies to
+          <strong>new</strong> requests only; existing requests keep their dates.
         </p>
       </div>
 
       <form class="grid grid-cols-1 gap-3 sm:grid-cols-2" @submit.prevent="saveConfig">
         <div>
           <label class="mb-0.5 block text-[11px] text-admin-subtext">Grace period (days)</label>
-          <InlineEditField
-            v-model="configForm.gracePeriodDays"
-            type="number"
-            :min="1"
-            :max="365"
-            step="1"
-            :disabled="savingConfig || loadingConfig"
-          />
-          <p class="mt-1 text-[11px] text-admin-muted">User can cancel until this many days after request.</p>
-        </div>
-        <div>
-          <label class="mb-0.5 block text-[11px] text-admin-subtext">Permanent delete (days)</label>
           <InlineEditField
             v-model="configForm.deletionPeriodDays"
             type="number"
@@ -355,19 +333,17 @@ const cancelMessage = computed(() => {
             step="1"
             :disabled="savingConfig || loadingConfig"
           />
-          <p class="mt-1 text-[11px] text-admin-muted">Must be greater than or equal to the grace period.</p>
+          <p class="mt-1 text-[11px] text-admin-muted">1–365. Default 45.</p>
         </div>
 
         <dl class="sm:col-span-2 grid grid-cols-1 gap-2 rounded-md bg-admin-bg px-2.5 py-2 text-xs sm:grid-cols-2">
           <div>
             <dt class="text-xs text-admin-subtext">Preview</dt>
             <dd class="font-medium text-admin-text">
-              Cancel for {{ configForm.gracePeriodDays }} day{{
-                Number(configForm.gracePeriodDays) === 1 ? '' : 's'
-              }},
-              delete after {{ configForm.deletionPeriodDays }} day{{
+              Log in within {{ configForm.deletionPeriodDays }} day{{
                 Number(configForm.deletionPeriodDays) === 1 ? '' : 's'
               }}
+              to keep the account; deleted after that
             </dd>
           </div>
           <div>
@@ -387,7 +363,7 @@ const cancelMessage = computed(() => {
             :disabled="savingConfig || loadingConfig"
             @click="saveConfig"
           >
-            {{ savingConfig ? 'Saving…' : 'Save windows' }}
+            {{ savingConfig ? 'Saving…' : 'Save grace period' }}
           </button>
         </div>
       </form>
@@ -596,10 +572,6 @@ const cancelMessage = computed(() => {
                   <div class="flex justify-between gap-2">
                     <dt class="text-admin-muted">Requested</dt>
                     <dd class="text-right">{{ formatDt(selected.scheduledAt) }}</dd>
-                  </div>
-                  <div class="flex justify-between gap-2">
-                    <dt class="text-admin-muted">Cancel until</dt>
-                    <dd class="text-right">{{ formatDt(selected.deactivationUntil) }}</dd>
                   </div>
                   <div class="flex justify-between gap-2">
                     <dt class="text-admin-muted">Deletes at</dt>
