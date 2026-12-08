@@ -25,6 +25,7 @@ const STATUS_OPTIONS: { value: HostInvitationStatus | ''; label: string }[] = [
 const REASON_LABELS: Record<string, string> = {
   SHARED_DEVICE: 'Same device as inviter',
   DEVICE_ALREADY_INVITED: 'Device already used by another invitee',
+  DEVICE_HAS_OTHER_ACCOUNT: 'Phone already has another account',
   NO_DEVICE_ID: 'Signed up without a device id',
   ADMIN_VOID: 'Voided by admin',
   ADMIN_REINSTATED: 'Reinstated by admin',

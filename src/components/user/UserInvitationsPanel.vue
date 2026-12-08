@@ -26,6 +26,7 @@ const summary = computed(() => data.value?.summary ?? null)
 const REASON_LABELS: Record<string, string> = {
   SHARED_DEVICE: 'Same device as inviter',
   DEVICE_ALREADY_INVITED: 'Device already used by another invitee',
+  DEVICE_HAS_OTHER_ACCOUNT: 'Phone already has another account',
   NO_DEVICE_ID: 'Signed up without a device id',
   ADMIN_VOID: 'Voided by admin',
   ADMIN_REINSTATED: 'Reinstated by admin',
@@ -198,6 +199,12 @@ watch(() => props.userId, load)
           </span>
           <span v-if="data.invitedBy.inviteeDeviceId" class="font-mono text-xs text-admin-muted">
             Signup device {{ data.invitedBy.inviteeDeviceId }}
+          </span>
+          <span
+            v-if="data.invitedBy.inviteeStableDeviceId"
+            class="font-mono text-xs text-admin-muted"
+          >
+            Phone {{ data.invitedBy.inviteeStableDeviceId }}
           </span>
         </div>
         <p v-else class="mt-2 text-sm text-admin-muted">Not invited by anyone.</p>
