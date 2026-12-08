@@ -7,6 +7,7 @@ import InlineEditField from '@/components/shared/InlineEditField.vue'
 import AppLinksSettingsTab from '@/components/settings/AppLinksSettingsTab.vue'
 import LuckyTiersSettingsTab from '@/components/settings/LuckyTiersSettingsTab.vue'
 import LiveChatSettingsTab from '@/components/settings/LiveChatSettingsTab.vue'
+import HostInvitationSettingsCard from '@/components/settings/HostInvitationSettingsCard.vue'
 import { useAuthStore } from '@/stores/auth'
 import type {
   CallPriceBandDraft,
@@ -4199,6 +4200,8 @@ onMounted(() => {
             </button>
           </div>
         </div>
+
+        <HostInvitationSettingsCard />
       </section>
 
       <!-- Payroll -->

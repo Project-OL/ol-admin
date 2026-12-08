@@ -21,6 +21,7 @@ import UserRegistrationSessions from '@/components/user/UserRegistrationSessions
 import UserVipPanel from '@/components/user/UserVipPanel.vue'
 import UserGuardianPanel from '@/components/user/UserGuardianPanel.vue'
 import UserLocationsPanel from '@/components/user/UserLocationsPanel.vue'
+import UserInvitationsPanel from '@/components/user/UserInvitationsPanel.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -44,6 +45,7 @@ const tabs = [
   { id: 'live', label: 'Live & Activity' },
   { id: 'devices', label: 'Devices' },
   { id: 'reports', label: 'Reports' },
+  { id: 'invitations', label: 'Invitations' },
 ]
 
 async function loadUser(id: string) {
@@ -165,6 +167,9 @@ function setTab(tab: string) {
           </div>
           <div v-if="store.activeTab === 'guardian'">
             <UserGuardianPanel :user-id="store.user.id" />
+          </div>
+          <div v-if="store.activeTab === 'invitations'">
+            <UserInvitationsPanel :user-id="store.user.id" />
           </div>
           <div v-if="store.activeTab === 'locations'">
             <UserLocationsPanel :user-id="store.user.id" />
