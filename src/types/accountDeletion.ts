@@ -2,6 +2,7 @@ export type AccountDeletionStatus = 'open' | 'cancelled' | 'deleted' | 'all'
 
 export type AccountDeletionSearchType = 'auto' | 'userId' | 'publicId' | 'displayId'
 
+/** One grace period. The API keeps `gracePeriodDays` equal to `deletionPeriodDays`. */
 export type AccountDeletionConfig = {
   gracePeriodDays: number
   deletionPeriodDays: number
@@ -9,8 +10,7 @@ export type AccountDeletionConfig = {
 }
 
 export type AccountDeletionConfigUpdate = {
-  gracePeriodDays?: number
-  deletionPeriodDays?: number
+  deletionPeriodDays: number
 }
 
 export type AccountDeletionUser = {
