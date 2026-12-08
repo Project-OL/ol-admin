@@ -32,8 +32,11 @@ export interface HostInvitationInviteeView {
   evaluatedAt: string | null
   progress: { faceVerified: boolean; liveSecondsCapped: string; receivedPoints: string }
   rewardsPaidCount: number
+  /** Rewards the inviter earned from this invitee. */
   pointsCredited: string
   pointsPending: string
+  /** The invitee's own receiving points since joining (gifts + call minutes). */
+  earnings: string
   tasks: HostInvitationTaskView[]
 }
 
@@ -62,5 +65,95 @@ export interface AdminUserHostInvitations {
 export interface HostInvitationConfigDto {
   enabled: boolean
   liveDailyCapMinutes: number
+  /** Effective reward per task key (points as strings). */
+  taskRewards: Record<string, string>
+  defaultTaskRewards: Record<string, string>
+  maxRewardPointsPerInvite: string
   updatedAt: string
+}
+
+/** Task keys in spec order, with the admin label (targets are fixed in code). */
+export const HOST_INVITATION_TASK_LABELS: Array<{ key: string; label: string }> = [
+  { key: 'FACE_VERIFIED', label: 'Face verification' },
+  { key: 'LIVE_14H', label: 'Live 14 h' },
+  { key: 'LIVE_60H', label: 'Live 60 h more (74 h total)' },
+  { key: 'LIVE_180H', label: 'Live 180 h more (254 h total)' },
+  { key: 'RECEIVE_100K', label: 'Receive 100K' },
+  { key: 'RECEIVE_300K', label: 'Receive 300K more (400K total)' },
+  { key: 'RECEIVE_600K', label: 'Receive 600K more (1M total)' },
+  { key: 'RECEIVE_1M', label: 'Receive 1M more (2M total)' },
+  { key: 'RECEIVE_2M', label: 'Receive 2M more (4M total)' },
+  { key: 'RECEIVE_3M', label: 'Receive 3M more (7M total)' },
+]
+
+export interface HostInvitationUserCard {
+  userId: string
+  publicId: string
+  currentPublicId?: string
+  displayName: string
+  avatarUrl: string | null
+  accountStatus: string | null
+}
+
+export interface HostInvitationOverview {
+  range: { from: string | null; to: string | null }
+  invitations: { total: number; byStatus: Record<HostInvitationStatus, number>; inviters: number }
+  flaggedByReason: Array<{ reason: string; count: number }>
+  paid: {
+    allTime: { rewards: number; points: string }
+    inRange: { rewards: number; points: string }
+  }
+  config: HostInvitationConfigDto
+}
+
+export interface HostInvitationAdminRow {
+  invitee: HostInvitationUserCard
+  inviter: HostInvitationUserCard
+  inviteCode: string
+  status: HostInvitationStatus
+  statusReason: string | null
+  statusChangedAt: string | null
+  boundAt: string
+  inviteeDeviceId: string | null
+  progress: { faceVerified: boolean; liveSecondsCapped: string; receivedPoints: string }
+  earnings: string
+  rewardsPaidCount: number
+  pointsPaid: string
+}
+
+export interface HostInvitationAdminList {
+  items: HostInvitationAdminRow[]
+  nextCursor: string | null
+}
+
+export type HostInvitationTopSort = 'points' | 'invited' | 'ineligible'
+
+export interface HostInvitationTopInviterRow {
+  rank: number
+  inviter: Omit<HostInvitationUserCard, 'currentPublicId'>
+  invited: number
+  active: number
+  completed: number
+  ineligible: number
+  voided: number
+  ineligiblePercent: number
+  rewardsPaid: number
+  pointsPaid: string
+}
+
+export interface HostInvitationTopInviters {
+  sort: HostInvitationTopSort
+  range: { from: string | null; to: string | null }
+  items: HostInvitationTopInviterRow[]
+}
+
+export interface HostInvitationAdminListParams {
+  limit?: number
+  cursor?: string
+  status?: HostInvitationStatus | ''
+  reason?: string
+  inviter?: string
+  invitee?: string
+  from?: string
+  to?: string
 }

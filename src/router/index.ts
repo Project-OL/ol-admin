@@ -208,6 +208,16 @@ const router = createRouter({
           },
         },
         {
+          path: 'admin/host-invitations',
+          name: 'host-invitations',
+          component: () => import('../views/HostInvitationsView.vue'),
+          meta: {
+            title: 'Host Invitations',
+            roles: ['SUPER_ADMIN'],
+            viewName: 'HostInvitationsView',
+          },
+        },
+        {
           path: 'admin/ledger-audit',
           name: 'ledger-audit',
           component: () => import('../views/LedgerAuditView.vue'),
