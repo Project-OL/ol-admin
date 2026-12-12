@@ -95,7 +95,14 @@ export type GcpInfraFlag = {
 
 export type FetchError = { error: string }
 
-export type GcpCostByServiceRow = { service: string; amount: number; unit: string }
+/** amount = net (gross + credits); gross/credits added 2026-12 (older backends omit them). */
+export type GcpCostByServiceRow = {
+  service: string
+  amount: number
+  unit: string
+  gross?: number
+  credits?: number
+}
 
 export type GcpCostByService = {
   fetchedAt: string
@@ -103,7 +110,18 @@ export type GcpCostByService = {
   month: number
   from: string
   to: string
-} & ({ total: number; currency: string; byService: GcpCostByServiceRow[] } | FetchError)
+} & (
+  | {
+      total: number
+      grossTotal?: number
+      creditsTotal?: number
+      taxTotal?: number
+      invoiceMonth?: string
+      currency: string
+      byService: GcpCostByServiceRow[]
+    }
+  | FetchError
+)
 
 export type GcpCostByServiceParams = {
   year?: number

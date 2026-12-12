@@ -12,7 +12,7 @@ import type {
   GcpThresholds,
   LivekitBandwidth,
 } from '@/types/gcpInfra'
-import { formatUsd } from '@/utils/format'
+import { formatMoney, formatUsd } from '@/utils/format'
 import { showToast } from '@/utils/toast'
 
 function isFetchError(value: unknown): value is { error: string } {
@@ -145,6 +145,12 @@ const costError = computed(() =>
 const costTotal = computed(() =>
   costByService.value && !isFetchError(costByService.value) ? costByService.value.total : null,
 )
+const costOk = computed(() =>
+  costByService.value && !isFetchError(costByService.value) ? costByService.value : null,
+)
+const costCurrency = computed(() => costOk.value?.currency ?? 'USD')
+const costGross = computed(() => costOk.value?.grossTotal ?? null)
+const costCredits = computed(() => costOk.value?.creditsTotal ?? null)
 const costRows = computed<GcpCostByServiceRow[]>(() =>
   costByService.value && !isFetchError(costByService.value) ? costByService.value.byService : [],
 )
@@ -504,7 +510,7 @@ onMounted(async () => {
         <h2 class="text-lg font-medium">Cost by service — {{ monthLabel }}</h2>
         <div class="flex items-end gap-2">
           <label class="flex flex-col gap-1 text-xs text-admin-subtext">
-            Month (UTC)
+            Invoice month
             <input v-model="monthValue" type="month" class="admin-input w-auto" @change="loadCost()" />
           </label>
           <p v-if="costByService?.fetchedAt" class="text-xs text-admin-muted">
@@ -518,31 +524,49 @@ onMounted(async () => {
       </p>
 
       <template v-else>
-        <div class="mb-4">
-          <p class="text-xs text-admin-subtext">Total</p>
-          <p class="mt-1 text-2xl font-semibold tabular-nums text-admin-accent">
-            {{ loadingCost ? '…' : costTotal != null ? formatUsd(costTotal) : '—' }}
-          </p>
+        <div class="mb-4 flex flex-wrap gap-8">
+          <div>
+            <p class="text-xs text-admin-subtext">Net cost (what is billed)</p>
+            <p class="mt-1 text-2xl font-semibold tabular-nums text-admin-accent">
+              {{ loadingCost ? '…' : costTotal != null ? formatMoney(costTotal, costCurrency) : '—' }}
+            </p>
+          </div>
+          <div v-if="costGross != null">
+            <p class="text-xs text-admin-subtext">Gross (list price)</p>
+            <p class="mt-1 text-lg tabular-nums">{{ formatMoney(costGross, costCurrency) }}</p>
+          </div>
+          <div v-if="costCredits != null">
+            <p class="text-xs text-admin-subtext">Credits &amp; discounts</p>
+            <p class="mt-1 text-lg tabular-nums text-admin-success">{{ formatMoney(costCredits, costCurrency) }}</p>
+          </div>
         </div>
+        <p class="mb-3 text-xs text-admin-muted">
+          From the GCP Billing Export, by Google invoice month (Pacific-time days), net of credits and
+          discounts, including GST (the "Tax (GST)" row). The current month lags by up to ~24 h.
+        </p>
 
         <div class="admin-table-wrap">
           <table class="admin-table">
             <thead>
               <tr>
                 <SortableTh label="Service" sort-key="service" :active-key="costSortKey" :direction="costSortDir" @sort="toggleCostSort" />
-                <SortableTh label="Amount" sort-key="amount" :active-key="costSortKey" :direction="costSortDir" @sort="toggleCostSort" />
+                <th>Gross</th>
+                <th>Credits</th>
+                <SortableTh label="Net" sort-key="amount" :active-key="costSortKey" :direction="costSortDir" @sort="toggleCostSort" />
               </tr>
             </thead>
             <tbody>
               <tr v-for="row in sortedCostRows" :key="row.service">
                 <td>{{ row.service }}</td>
-                <td class="tabular-nums text-sm">{{ formatUsd(row.amount) }}</td>
+                <td class="tabular-nums text-sm">{{ row.gross != null ? formatMoney(row.gross, row.unit) : '—' }}</td>
+                <td class="tabular-nums text-sm">{{ row.credits != null ? formatMoney(row.credits, row.unit) : '—' }}</td>
+                <td class="tabular-nums text-sm">{{ formatMoney(row.amount, row.unit) }}</td>
               </tr>
               <tr v-if="loadingCost">
-                <td colspan="2" class="py-10 text-center text-admin-muted">Loading…</td>
+                <td colspan="4" class="py-10 text-center text-admin-muted">Loading…</td>
               </tr>
               <tr v-else-if="!sortedCostRows.length">
-                <td colspan="2" class="py-10 text-center text-admin-muted">No spend recorded for this month</td>
+                <td colspan="4" class="py-10 text-center text-admin-muted">No spend recorded for this month</td>
               </tr>
             </tbody>
           </table>
