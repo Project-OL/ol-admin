@@ -22,6 +22,14 @@ export function formatNumber(value: number): string {
   return numberFormatter.format(value)
 }
 
+/** Any ISO-4217 amount, e.g. the GCP billing account currency (INR on prod). */
+export function formatMoney(value: number, currency = 'USD'): string {
+  return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
+    style: 'currency',
+    currency,
+  }).format(value)
+}
+
 export function formatUsd(value: number): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',

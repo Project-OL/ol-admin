@@ -511,8 +511,9 @@ onMounted(async () => {
         <div>
           <h2 class="text-lg font-medium">WhatsApp / SMS rate card</h2>
           <p class="mt-1 text-xs text-admin-subtext">
-            Per-country override. A country with no row here uses the flat default shown above
-            (WhatsApp {{ formatCharge(costRates?.rates.whatsapp ?? 0, currency) }}, SMS
+            Per-country override. A country with no row here uses MSG91's public per-country rate
+            (WhatsApp authentication rate; SMS = credits per SMS × the India per-SMS price), and only
+            countries missing from those public cards use the flat default shown above (WhatsApp {{ formatCharge(costRates?.rates.whatsapp ?? 0, currency) }}, SMS
             {{ formatCharge(costRates?.rates.sms ?? 0, currency) }}). Applies to new sends only —
             past audit charges never change.
           </p>
@@ -605,7 +606,7 @@ onMounted(async () => {
             </tr>
             <tr v-else-if="!sortedRateCard.length">
               <td colspan="5" class="py-10 text-center text-admin-muted">
-                No country overrides configured — every country uses the flat default
+                No country overrides configured — every country uses the public MSG91 rate (flat default if unlisted)
               </td>
             </tr>
           </tbody>
@@ -764,7 +765,7 @@ onMounted(async () => {
       title="Remove country rate override"
       :message="
         pendingRemoveRate
-          ? `Removes the ${meansLabel(pendingRemoveRate.means)} override for ${pendingRemoveRate.country}. New sends to that country will fall back to the flat default rate.`
+          ? `Removes the ${meansLabel(pendingRemoveRate.means)} override for ${pendingRemoveRate.country}. New sends to that country will fall back to the public MSG91 rate (or the flat default if unlisted).`
           : ''
       "
       confirm-label="Remove"
