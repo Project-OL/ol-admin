@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SectionTabs from '@/components/layout/SectionTabs.vue'
+import { GIFT_TABS } from '@/constants/sectionTabs'
 import { computed, onMounted, reactive, ref } from 'vue'
 import axios from 'axios'
 import { format } from 'date-fns'
@@ -789,6 +791,7 @@ onMounted(async () => {
 
 <template>
   <div class="admin-page">
+    <SectionTabs :tabs="GIFT_TABS" />
     <div>
       <h1 class="text-xl font-semibold sm:text-2xl">Gift Management</h1>
       <p class="mt-1 text-sm text-admin-subtext">
