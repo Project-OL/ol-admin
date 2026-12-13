@@ -334,7 +334,7 @@ onMounted(async () => {
               <th>Mem</th>
               <th>Disk</th>
               <th>2x headroom</th>
-              <th>Est. cost/mo</th>
+              <th>Actual cost (last month / this month)</th>
               <th></th>
             </tr>
           </thead>
@@ -352,7 +352,17 @@ onMounted(async () => {
                   </span>
                 </td>
                 <td class="tabular-nums text-sm">
-                  {{ r.estimatedMonthlyCostUsd != null ? formatUsd(r.estimatedMonthlyCostUsd) : '—' }}
+                  <template v-if="r.actualCost">
+                    {{ formatMoney(r.actualCost.lastMonth, r.actualCost.currency) }}
+                    <span class="text-admin-muted">/ {{ formatMoney(r.actualCost.monthToDate, r.actualCost.currency) }}</span>
+                    <p v-if="r.resourceType === 'COMPUTE_VM'" class="text-xs text-admin-muted">all VMs</p>
+                    <p v-else-if="r.actualCost.sharedWithTypeCount > 1" class="text-xs text-admin-muted">
+                      shared by {{ r.actualCost.sharedWithTypeCount }}
+                    </p>
+                  </template>
+                  <template v-else>
+                    {{ r.estimatedMonthlyCostUsd != null ? `${formatUsd(r.estimatedMonthlyCostUsd)} est.` : '—' }}
+                  </template>
                 </td>
                 <td>
                   <button type="button" class="text-xs text-admin-accent hover:underline" @click="startEdit(r)">
