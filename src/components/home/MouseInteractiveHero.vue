@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+const props = withDefaults(defineProps<{ compact?: boolean }>(), { compact: false })
 const router = useRouter()
 const containerRef = ref<HTMLElement | null>(null)
 
@@ -63,7 +64,10 @@ onUnmounted(() => {
 <template>
   <section
     ref="containerRef"
-    class="mouse-hero relative flex min-h-[calc(100vh-3.5rem)] flex-col items-center justify-center overflow-hidden px-4 py-12 sm:px-6 sm:py-16"
+    :class="[
+      'mouse-hero relative flex flex-col items-center justify-center overflow-hidden px-4 sm:px-6',
+      props.compact ? 'min-h-[22rem] py-10' : 'min-h-[calc(100vh-3.5rem)] py-12 sm:py-16',
+    ]"
     @mousemove="onMouseMove"
     @mouseleave="onMouseLeave"
   >
@@ -95,7 +99,10 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <div class="pointer-events-none absolute bottom-8 left-1/2 z-10 -translate-x-1/2 text-xs text-admin-muted">
+    <div
+      v-if="!props.compact"
+      class="pointer-events-none absolute bottom-8 left-1/2 z-10 -translate-x-1/2 text-xs text-admin-muted"
+    >
       Cursor-reactive UI
     </div>
   </section>

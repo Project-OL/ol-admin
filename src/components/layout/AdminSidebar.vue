@@ -2,6 +2,12 @@
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import {
+  FACE_VERIFICATION_TABS,
+  GIFT_TABS,
+  MESSAGING_TABS,
+  type SectionTab,
+} from '@/constants/sectionTabs'
 
 defineProps<{
   open: boolean
@@ -26,6 +32,10 @@ type NavItem = {
   superAdminOnly?: boolean
   /** Kept in code/router; omitted from the sidebar */
   hidden?: boolean
+  /** Merged entry: shown if any sub-page is allowed; links to the first allowed one. */
+  tabs?: SectionTab[]
+  /** Sidebar section header shown above the first item of the group. */
+  group?: string
 }
 
 const allNavItems: NavItem[] = [
@@ -76,12 +86,20 @@ const allNavItems: NavItem[] = [
   },
   {
     to: '/admin/messages',
-    label: 'Messages',
+    label: 'Messaging',
     icon: 'messages',
     roles: ['SUPER_ADMIN'],
     viewName: 'PlatformMessagesView',
+    tabs: MESSAGING_TABS,
   },
-  { to: '/admin/gifts', label: 'Gifts', icon: 'gifts', roles: ['SUPER_ADMIN'], viewName: 'GiftAdminView' },
+  {
+    to: '/admin/gifts',
+    label: 'Gifts',
+    icon: 'gifts',
+    roles: ['SUPER_ADMIN'],
+    viewName: 'GiftAdminView',
+    tabs: GIFT_TABS,
+  },
   { to: '/admin/store', label: 'Store', icon: 'store', roles: ['SUPER_ADMIN'], viewName: 'StoreAdminView' },
   {
     to: '/admin/banners',
@@ -89,13 +107,6 @@ const allNavItems: NavItem[] = [
     icon: 'banners',
     roles: ['SUPER_ADMIN'],
     viewName: 'BannerAdminView',
-  },
-  {
-    to: '/admin/custom-gifts',
-    label: 'Custom Gifts',
-    icon: 'customGifts',
-    roles: ['SUPER_ADMIN'],
-    viewName: 'CustomGiftAdminView',
   },
   {
     to: '/admin/support',
@@ -119,13 +130,6 @@ const allNavItems: NavItem[] = [
     viewName: 'OtpAuditLogsView',
   },
   {
-    to: '/admin/push-notifications',
-    label: 'Push',
-    icon: 'push',
-    roles: ['SUPER_ADMIN'],
-    viewName: 'PushNotificationsView',
-  },
-  {
     to: '/admin/payments',
     label: 'Payments',
     icon: 'transactions',
@@ -138,6 +142,7 @@ const allNavItems: NavItem[] = [
     icon: 'ledger',
     roles: ['SUPER_ADMIN'],
     viewName: 'LedgerAuditView',
+    group: 'Finance',
   },
   {
     to: '/admin/transactions',
@@ -145,6 +150,15 @@ const allNavItems: NavItem[] = [
     icon: 'transactions',
     roles: ['SUPER_ADMIN'],
     viewName: 'TransactionsView',
+    group: 'Finance',
+  },
+  {
+    to: '/admin/currency',
+    label: 'Currency',
+    icon: 'transactions',
+    roles: ['SUPER_ADMIN'],
+    viewName: 'CurrencyView',
+    group: 'Finance',
   },
   {
     to: '/admin/rewards',
@@ -159,13 +173,6 @@ const allNavItems: NavItem[] = [
     icon: 'users',
     roles: ['SUPER_ADMIN'],
     viewName: 'HostInvitationsView',
-  },
-  {
-    to: '/admin/currency',
-    label: 'Currency',
-    icon: 'transactions',
-    roles: ['SUPER_ADMIN'],
-    viewName: 'CurrencyView',
   },
   {
     to: '/admin/activity',
@@ -190,17 +197,11 @@ const allNavItems: NavItem[] = [
   },
   {
     to: '/admin/face-verification-sessions',
-    label: 'Stuck Face Verif.',
-    icon: 'support',
-    roles: ['SUPER_ADMIN'],
-    viewName: 'FaceVerificationSessionsView',
-  },
-  {
-    to: '/admin/face-duplicates',
-    label: 'Face Duplicates',
+    label: 'Face verification',
     icon: 'users',
     roles: ['SUPER_ADMIN'],
-    viewName: 'FaceDuplicatesView',
+    viewName: 'FaceVerificationSessionsView',
+    tabs: FACE_VERIFICATION_TABS,
   },
   {
     to: '/admin/views',
@@ -225,25 +226,48 @@ const allNavItems: NavItem[] = [
   },
 ]
 
+/** Merged entries point at the first sub-page this admin may open. */
+function resolveTabs(item: NavItem): NavItem | null {
+  if (!item.tabs) return item
+  const first = item.tabs.find((t) => auth.canAccessView(t.viewName))
+  return first ? { ...item, to: first.to, viewName: first.viewName } : null
+}
+
 const navItems = computed(() => {
   const role = auth.role
+  let items: NavItem[]
 
   if (auth.restricted) {
-    return allNavItems.filter((item) => {
+    items = allNavItems.filter((item) => {
       if (item.hidden) return false
       if (item.superAdminOnly) return false
+      if (item.tabs) return item.tabs.some((t) => auth.canAccessView(t.viewName))
       if (!item.viewName) return false
       return auth.canAccessView(item.viewName)
     })
+  } else if (!role) {
+    items = allNavItems.filter((i) => !i.hidden && i.roles.includes('SUPER_ADMIN'))
+  } else {
+    items = allNavItems.filter((i) => !i.hidden && i.roles.includes(role))
   }
-
-  if (!role) return allNavItems.filter((i) => !i.hidden && i.roles.includes('SUPER_ADMIN'))
-  return allNavItems.filter((i) => !i.hidden && i.roles.includes(role))
+  return items.map(resolveTabs).filter((i): i is NavItem => i !== null)
 })
+
+function pathMatches(path: string, to: string) {
+  return route.path === to || route.path.startsWith(`${to}/`)
+}
 
 function isActive(item: NavItem) {
   if (item.exact) return route.path === item.to
-  return route.path === item.to || route.path.startsWith(`${item.to}/`)
+  if (item.tabs) return item.tabs.some((t) => pathMatches(route.path, t.to))
+  return pathMatches(route.path, item.to)
+}
+
+/** Header before the first item of a group (and a divider when collapsed). */
+function groupHeader(index: number): string | null {
+  const item = navItems.value[index]
+  if (!item?.group) return null
+  return navItems.value[index - 1]?.group === item.group ? null : item.group
 }
 </script>
 
@@ -277,9 +301,19 @@ function isActive(item: NavItem) {
     </div>
 
     <nav class="admin-scrollbar flex-1 space-y-1 overflow-y-auto overscroll-contain p-2">
+      <template v-for="(item, index) in navItems" :key="item.to">
+      <div v-if="groupHeader(index)" class="pt-3">
+        <p
+          :class="[
+            'px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-admin-muted',
+            !expanded && 'lg:hidden',
+          ]"
+        >
+          {{ groupHeader(index) }}
+        </p>
+        <div :class="['mx-2 border-t border-admin-border', expanded ? 'hidden' : 'hidden lg:block']" />
+      </div>
       <RouterLink
-        v-for="item in navItems"
-        :key="item.to"
         :to="item.to"
         :title="item.label"
         :class="[
@@ -567,6 +601,7 @@ function isActive(item: NavItem) {
         </svg>
         <span :class="['truncate', !expanded && 'lg:hidden']">{{ item.label }}</span>
       </RouterLink>
+      </template>
     </nav>
   </aside>
 </template>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SectionTabs from '@/components/layout/SectionTabs.vue'
+import { FACE_VERIFICATION_TABS } from '@/constants/sectionTabs'
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { format } from 'date-fns'
@@ -124,6 +126,7 @@ onMounted(() => load(1))
 
 <template>
   <div class="admin-page">
+    <SectionTabs :tabs="FACE_VERIFICATION_TABS" />
     <div>
       <h1 class="text-xl font-semibold sm:text-2xl">Face Duplicates</h1>
       <p class="mt-1 text-sm text-admin-subtext">

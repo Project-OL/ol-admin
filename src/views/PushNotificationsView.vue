@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SectionTabs from '@/components/layout/SectionTabs.vue'
+import { MESSAGING_TABS } from '@/constants/sectionTabs'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { format, parseISO } from 'date-fns'
@@ -424,6 +426,7 @@ onMounted(async () => {
 
 <template>
   <div class="admin-page">
+    <SectionTabs :tabs="MESSAGING_TABS" />
     <div class="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between">
       <div class="min-w-0">
         <h1 class="text-xl font-semibold sm:text-2xl">Push Notifications</h1>

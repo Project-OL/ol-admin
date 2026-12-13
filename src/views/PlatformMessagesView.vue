@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SectionTabs from '@/components/layout/SectionTabs.vue'
+import { MESSAGING_TABS } from '@/constants/sectionTabs'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { userAdminApi } from '@/api/userAdmin'
@@ -163,6 +165,7 @@ onMounted(() => {
 
 <template>
   <div class="mx-auto max-w-3xl px-3 py-6 sm:px-4 sm:py-8">
+    <SectionTabs :tabs="MESSAGING_TABS" />
     <div class="mb-6">
       <h1 class="text-xl font-semibold sm:text-2xl">Platform Messages</h1>
       <p class="mt-1 text-sm text-admin-subtext">
