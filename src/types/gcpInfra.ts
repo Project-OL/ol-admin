@@ -49,6 +49,15 @@ export type GcpResourceWithUsage = {
   latestUsage: GcpUsageMetrics | null
   latestCapturedAt: string | null
   headroomFor2x: 'OK' | 'AT_RISK' | 'UNKNOWN'
+  /** Real billed net cost for this resource TYPE (billing export). Absent on older backends. */
+  actualCost?: {
+    currency: string
+    lastMonth: number
+    lastInvoiceMonth: string
+    monthToDate: number
+    invoiceMonth: string
+    sharedWithTypeCount: number
+  } | null
 }
 
 export type GcpResourceConfig = {
