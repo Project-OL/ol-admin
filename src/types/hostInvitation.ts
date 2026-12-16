@@ -71,8 +71,15 @@ export interface HostInvitationConfigDto {
   taskRewards: Record<string, string>
   defaultTaskRewards: Record<string, string>
   maxRewardPointsPerInvite: string
+  /**
+   * What the app's invitee table "Earning" column shows. Missing on an older backend
+   * (treated as INVITEE_RECEIVED).
+   */
+  appEarningsColumn?: HostInvitationAppEarningsColumn
   updatedAt: string
 }
+
+export type HostInvitationAppEarningsColumn = 'INVITEE_RECEIVED' | 'INVITER_REWARD'
 
 /** Task keys in spec order, with the admin label (targets are fixed in code). */
 export const HOST_INVITATION_TASK_LABELS: Array<{ key: string; label: string }> = [
