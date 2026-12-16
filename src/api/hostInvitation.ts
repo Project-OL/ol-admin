@@ -3,6 +3,7 @@ import type {
   AdminUserHostInvitations,
   HostInvitationAdminList,
   HostInvitationAdminListParams,
+  HostInvitationAppEarningsColumn,
   HostInvitationConfigDto,
   HostInvitationOverview,
   HostInvitationTopInviters,
@@ -74,6 +75,7 @@ export const hostInvitationApi = {
     enabled: boolean
     liveDailyCapMinutes: number
     taskRewards?: Record<string, number>
+    appEarningsColumn?: HostInvitationAppEarningsColumn
   }) {
     return api.put<HostInvitationConfigDto>('/admin/system-settings/host-invitation', payload)
   },

@@ -5,6 +5,7 @@ import { hostInvitationApi } from '@/api/hostInvitation'
 import { showToast } from '@/utils/toast'
 import {
   HOST_INVITATION_TASK_LABELS,
+  type HostInvitationAppEarningsColumn,
   type HostInvitationConfigDto,
 } from '@/types/hostInvitation'
 
@@ -16,7 +17,8 @@ const form = reactive<{
   enabled: boolean
   liveDailyCapMinutes: number
   rewards: Record<string, number>
-}>({ enabled: false, liveDailyCapMinutes: 180, rewards: {} })
+  appEarningsColumn: HostInvitationAppEarningsColumn
+}>({ enabled: false, liveDailyCapMinutes: 180, rewards: {}, appEarningsColumn: 'INVITEE_RECEIVED' })
 const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
@@ -25,6 +27,7 @@ function apply(cfg: HostInvitationConfigDto) {
   saved.value = cfg
   form.enabled = cfg.enabled
   form.liveDailyCapMinutes = cfg.liveDailyCapMinutes
+  form.appEarningsColumn = cfg.appEarningsColumn ?? 'INVITEE_RECEIVED'
   form.rewards = Object.fromEntries(
     HOST_INVITATION_TASK_LABELS.map((t) => [t.key, Number(cfg.taskRewards?.[t.key] ?? 0)]),
   )
@@ -104,6 +107,15 @@ async function save() {
       'Turn the Host Invitation Bonus on? Inviters start receiving points automatically, including for tasks their invited hosts already completed.',
     )
   }
+  const earningsColumnChanged =
+    form.appEarningsColumn !== (saved.value?.appEarningsColumn ?? 'INVITEE_RECEIVED')
+  if (earningsColumnChanged) {
+    confirmations.push(
+      form.appEarningsColumn === 'INVITER_REWARD'
+        ? 'Show inviters the rewards they earned from each invited host in the app\'s "Earning" column? (Instead of the host\'s own gift / call receiving.) Applies within 5 minutes, no app update.'
+        : 'Show the invited host\'s own gift / call receiving in the app\'s "Earning" column again? Applies within 5 minutes, no app update.',
+    )
+  }
   if (Object.keys(rewardChanges).length > 0) {
     confirmations.push(
       `Change ${Object.keys(rewardChanges).length} task reward(s)? New amounts apply to every payout from now on, including invitations already in progress; tasks already paid keep their amount. Max per invited host becomes ${fmtPoints(totalPoints.value)} points (${fmtUsd(totalPoints.value)}).`,
@@ -117,6 +129,7 @@ async function save() {
     const { data } = await hostInvitationApi.updateConfig({
       enabled: form.enabled,
       liveDailyCapMinutes: minutes,
+      appEarningsColumn: form.appEarningsColumn,
       ...(Object.keys(rewardChanges).length > 0 ? { taskRewards: rewardChanges } : {}),
     })
     apply(data)
@@ -169,7 +182,20 @@ onMounted(load)
             :disabled="saving"
           />
         </div>
+        <div>
+          <label class="mb-0.5 block text-[11px] text-admin-subtext">
+            App "Earning" column shows
+          </label>
+          <select v-model="form.appEarningsColumn" class="admin-input w-full" :disabled="saving">
+            <option value="INVITEE_RECEIVED">Invited host's own receiving</option>
+            <option value="INVITER_REWARD">Inviter's reward from that host</option>
+          </select>
+        </div>
       </div>
+      <p class="text-[11px] text-admin-subtext">
+        The "Earning" column in the app's invitation list. Admin pages always show both values
+        (Reward and Earnings) separately.
+      </p>
 
       <div>
         <div class="mb-1 flex items-center justify-between">
